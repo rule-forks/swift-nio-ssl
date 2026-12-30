@@ -1,3 +1,11 @@
+# swift-nio-ssl
+
+A fork of [apple/swift-nio-ssl](https://github.com/apple/swift-nio-ssl), not finished: its code is still the original's. Not affiliated with apple.
+
+The original is the work of apple, under the Apache 2.0 licence (`LICENSE.txt` and `NOTICE.txt`), and is available at the link above. Take the original until this fork is finished.
+
+## The original's README
+
 # SwiftNIO SSL
 
 SwiftNIO SSL is a Swift package that contains an implementation of TLS based on BoringSSL. This package allows users of [SwiftNIO](https://github.com/apple/swift-nio) to write protocol clients and servers that use TLS to secure data in flight.
