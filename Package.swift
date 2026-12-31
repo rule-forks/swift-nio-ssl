@@ -1,5 +1,5 @@
 // swift-tools-version:6.4
-//===----------------------------------------------------------------------===//
+// ===----------------------------------------------------------------------===//
 //
 // This source file is part of the SwiftNIO open source project
 //
@@ -11,7 +11,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 //
-//===----------------------------------------------------------------------===//
+// ===----------------------------------------------------------------------===//
 
 // Changed by rule.codes.
 
@@ -26,32 +26,13 @@ import PackageDescription
 //
 // BoringSSL Commit: f4fa657fc07c4a3741fc0bfd03905d7c84d147af
 
-/// This function generates the dependencies we want to express.
-///
-/// Importantly, it tolerates the possibility that we are being used as part
-/// of the Swift toolchain, and so need to use local checkouts of our
-/// dependencies.
-func generateDependencies() -> [Package.Dependency] {
-    if Context.environment["SWIFTCI_USE_LOCAL_DEPS"] == nil {
-        return [
-            .package(url: "https://github.com/rule-forks/swift-nio", branch: "main"),
-            .package(url: "https://github.com/apple/swift-certificates.git", from: "1.19.4"),
-        ]
-    } else {
-        return [
-            .package(path: "../swift-nio"),
-            .package(path: "../swift-certificates"),
-        ]
-    }
-}
-
 // This doesn't work when cross-compiling: the privacy manifest will be included in the Bundle and
 // Foundation will be linked. This is, however, strictly better than unconditionally adding the
 // resource.
 #if canImport(Darwin)
-let includePrivacyManifest = true
+    let includePrivacyManifest = true
 #else
-let includePrivacyManifest = false
+    let includePrivacyManifest = false
 #endif
 
 let strictConcurrencyDevelopment = false
@@ -86,7 +67,11 @@ let package = Package(
         .executable(name: "NIOTLSServer", targets: ["NIOTLSServer"]),
         .executable(name: "NIOSSLHTTP1Client", targets: ["NIOSSLHTTP1Client"]),
     ],
-    dependencies: generateDependencies(),
+    dependencies: [
+        .package(url: "https://github.com/rule-forks/swift-nio", branch: "main"),
+        // Only the tests use it.
+        .package(url: "https://github.com/apple/swift-certificates.git", from: "1.19.4"),
+    ],
     targets: [
         .target(
             name: "CNIOBoringSSL",
@@ -112,7 +97,7 @@ let package = Package(
         .target(
             name: "CNIOBoringSSLShims",
             dependencies: [
-                "CNIOBoringSSL"
+                .target(name: "CNIOBoringSSL")
             ],
             exclude: ["CMakeLists.txt"],
             cSettings: [
@@ -122,8 +107,8 @@ let package = Package(
         .target(
             name: "NIOSSL",
             dependencies: [
-                "CNIOBoringSSL",
-                "CNIOBoringSSLShims",
+                .target(name: "CNIOBoringSSL"),
+                .target(name: "CNIOBoringSSLShims"),
                 .product(name: "NIO", package: "swift-nio"),
                 .product(name: "NIOCore", package: "swift-nio"),
                 .product(name: "NIOConcurrencyHelpers", package: "swift-nio"),
@@ -136,7 +121,7 @@ let package = Package(
         .executableTarget(
             name: "NIOTLSServer",
             dependencies: [
-                "NIOSSL",
+                .target(name: "NIOSSL"),
                 .product(name: "NIOCore", package: "swift-nio"),
                 .product(name: "NIOPosix", package: "swift-nio"),
                 .product(name: "NIOConcurrencyHelpers", package: "swift-nio"),
@@ -149,7 +134,7 @@ let package = Package(
         .executableTarget(
             name: "NIOSSLHTTP1Client",
             dependencies: [
-                "NIOSSL",
+                .target(name: "NIOSSL"),
                 .product(name: "NIOCore", package: "swift-nio"),
                 .product(name: "NIOPosix", package: "swift-nio"),
                 .product(name: "NIOHTTP1", package: "swift-nio"),
@@ -163,7 +148,7 @@ let package = Package(
         .executableTarget(
             name: "NIOSSLPerformanceTester",
             dependencies: [
-                "NIOSSL",
+                .target(name: "NIOSSL"),
                 .product(name: "NIOCore", package: "swift-nio"),
                 .product(name: "NIOEmbedded", package: "swift-nio"),
                 .product(name: "NIOTLS", package: "swift-nio"),
@@ -173,7 +158,7 @@ let package = Package(
         .testTarget(
             name: "NIOSSLTests",
             dependencies: [
-                "NIOSSL",
+                .target(name: "NIOSSL"),
                 .product(name: "NIOCore", package: "swift-nio"),
                 .product(name: "NIOEmbedded", package: "swift-nio"),
                 .product(name: "NIOPosix", package: "swift-nio"),
@@ -194,8 +179,10 @@ for target in package.targets {
         // https://github.com/swiftlang/swift-evolution/blob/main/proposals/0444-member-import-visibility.md
         settings.append(.enableUpcomingFeature("MemberImportVisibility"))
         target.swiftSettings = settings
+
     case .macro, .plugin, .system, .binary:
         ()  // not applicable
+
     @unknown default:
         ()  // we don't know what to do here, do nothing
     }
