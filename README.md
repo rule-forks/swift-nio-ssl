@@ -1,77 +1,53 @@
 # swift-nio-ssl
 
-A fork of [apple/swift-nio-ssl](https://github.com/apple/swift-nio-ssl), not finished: its code is still the original's. Not affiliated with apple.
+A fork of [apple/swift-nio-ssl](https://github.com/apple/swift-nio-ssl) 2.39.1: its API over rule.codes' packages. Not affiliated with apple.
 
-The original is the work of apple, under the Apache 2.0 licence (`LICENSE.txt` and `NOTICE.txt`), and is available at the link above. Take the original until this fork is finished.
+The original is the work of apple, under the Apache 2.0 licence, and is available at the link above. Its code in this fork keeps that licence and its notice (`LICENSE-APACHE`, `LICENSE-BORINGSSL`, `LICENSE-FIAT` and `NOTICE`). rule.codes' own code is under the AGPL 3.0 only, so the package as a whole is under the AGPL 3.0 (`LICENSE`), or under the [commercial licence](https://rule.codes/licence), which is not on sale yet.
 
-## The original's README
+TLS for [SwiftNIO](https://github.com/rule-forks/swift-nio) over BoringSSL: the API of Apple's [swift-nio-ssl](https://github.com/apple/swift-nio-ssl) 2.39.1, with the original's code, over rule.codes' fork of swift-nio. `ByteBuffer` is in that API, so a program that takes the fork of swift-nio takes this one.
 
-# SwiftNIO SSL
+The `NIOSSL` module's sources and tests are the original's. What this fork changes is the manifest: it names [rule-forks/swift-nio](https://github.com/rule-forks/swift-nio). Its tests take Apple's own swift-certificates and swift-crypto.
 
-SwiftNIO SSL is a Swift package that contains an implementation of TLS based on BoringSSL. This package allows users of [SwiftNIO](https://github.com/apple/swift-nio) to write protocol clients and servers that use TLS to secure data in flight.
-
-The name is inspired primarily by the names of the library this package uses (BoringSSL), and not because we don't know the name of the protocol. We know the protocol is TLS!
-
-To get started, check out the [API docs](https://swiftpackageindex.com/apple/swift-nio-ssl/main/documentation/niossl).
-
-## Using SwiftNIO SSL
-
-SwiftNIO SSL provides two `ChannelHandler`s to use to secure a data stream: the `NIOSSLClientHandler` and the `NIOSSLServerHandler`. Each of these can be added to a `Channel` to secure the communications on that channel.
-
-Additionally, we provide a number of low-level primitives for configuring your TLS connections. These will be shown below.
-
-To secure a server connection, you will need a X.509 certificate chain in a file (either PEM or DER, but PEM is far easier), and the associated private key for the leaf certificate. These objects can then be wrapped up in a `TLSConfiguration` object that is used to initialize the `ChannelHandler`.
-
-For example:
+This package declares version 27 for each Apple platform, because the packages below it do. A package that uses it on Apple's platforms must declare them too, or SwiftPM refuses the build:
 
 ```swift
-let configuration = TLSConfiguration.makeServerConfiguration(
-    certificateChain: try NIOSSLCertificate.fromPEMFile("cert.pem").map { .certificate($0) },
-    privateKey: try .privateKey(.init(file: "key.pem", format: .pem))
-)
-let sslContext = try NIOSSLContext(configuration: configuration)
-
-let server = ServerBootstrap(group: group)
-    .childChannelInitializer { channel in
-        // important: The handler must be initialized _inside_ the `childChannelInitializer`
-        let handler = NIOSSLServerHandler(context: sslContext)
-
-        [...]
-        channel.pipeline.syncOperations.addHandler(handler)
-        [...]
-    }
+platforms: [.macOS(.v27), .iOS(.v27), .tvOS(.v27), .watchOS(.v27), .visionOS(.v27)],
 ```
 
-For clients, it is a bit simpler as there is no need to have a certificate chain or private key (though clients *may* have these things). Setup for clients may be done like this:
+## Use it in place of the original
 
 ```swift
-let configuration = TLSConfiguration.makeClientConfiguration()
-let sslContext = try NIOSSLContext(configuration: configuration)
+// The original
+.package(url: "https://github.com/apple/swift-nio-ssl", from: "2.39.1")
+.product(name: "NIOSSL", package: "swift-nio-ssl")
 
-let client = ClientBootstrap(group: group)
-    .channelInitializer { channel in
-        // important: The handler must be initialized _inside_ the `channelInitializer`
-        let handler = try NIOSSLClientHandler(context: sslContext)
-
-        [...]
-        channel.pipeline.syncOperations.addHandler(handler)
-        [...]
-    }
+// This fork
+.package(url: "https://github.com/rule-forks/swift-nio-ssl", branch: "main")
+.product(name: "NIOSSL", package: "swift-nio-ssl")
 ```
 
-The most recent versions of SwiftNIO SSL support Swift 6.2 and newer. The minimum Swift version supported by SwiftNIO SSL releases are detailed below:
+The `package:` names stay. Where another dependency still takes the original, the root package also sets a mirror, for the address as that dependency writes it:
 
-SwiftNIO SSL        | Minimum Swift Version
---------------------|----------------------
-`2.0.0 ..< 2.14.0`  | 5.0
-`2.14.0 ..< 2.19.0` | 5.2
-`2.19.0 ..< 2.23.0` | 5.4
-`2.23.0 ..< 2.23.2` | 5.5.2
-`2.23.2 ..< 2.26.0` | 5.6
-`2.26.0 ..< 2.27.0` | 5.7
-`2.27.0 ..< 2.29.3` | 5.8
-`2.29.3 ..< 2.31.0` | 5.9
-`2.31.0 ..< 2.35.0` | 5.10
-`2.35.0 ..< 2.37.0` | 6.0
-`2.37.0 ..< 2.37.8` | 6.1
-`2.37.8 ..<`        | 6.2
+```sh
+swift package config set-mirror --original https://github.com/apple/swift-nio-ssl --mirror https://github.com/rule-forks/swift-nio-ssl
+swift package config set-mirror --original https://github.com/apple/swift-nio-ssl.git --mirror https://github.com/rule-forks/swift-nio-ssl
+```
+
+## What is kept from swift-nio-ssl 2.39.1
+
+- `Sources/CNIOBoringSSL`: Apple's copy of BoringSSL at revision `f4fa657`, the TLS and cryptography itself, which this fork keeps by decision
+- `Sources/CNIOBoringSSLShims`: C functions over BoringSSL's macros, so that Swift can call them
+- `Sources/NIOSSL`: the channel handlers, contexts, keys and certificates that join BoringSSL to NIO's model; rule.codes has no TLS engine, and no certificate host name check (RFC 9525) that could take the place of `IdentityVerification.swift`
+- `Sources/NIOSSL/PosixPort.swift`: the calls on files and locked memory. BoringSSL reads keys and certificates from a C `FILE`, which no rule.codes package gives, and rule.codes has no `mlock`
+- `Sources/NIOSSLHTTP1Client`: the original's example HTTPS client
+- `Sources/NIOTLSServer`: the original's example TLS server
+- `Sources/NIOSSLPerformanceTester`: the original's measuring program
+
+## Licences of the code inside BoringSSL
+
+Apple's copy of BoringSSL leaves its licence files out. They are here: `LICENSE-BORINGSSL` and `AUTHORS-BORINGSSL` for BoringSSL, and `LICENSE-FIAT` and `AUTHORS-FIAT` for the code of fiat-crypto in it, each taken from BoringSSL at revision `f4fa657fc07c4a3741fc0bfd03905d7c84d147af`.
+
+## License
+
+- rule.codes' own code: the AGPL 3.0 only (`LICENSE`), or the [commercial licence](https://rule.codes/licence), which is not on sale yet.
+- The original's code: the Apache 2.0 licence (`LICENSE-APACHE`, `LICENSE-BORINGSSL`, `LICENSE-FIAT` and `NOTICE`).

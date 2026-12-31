@@ -1,4 +1,4 @@
-// swift-tools-version:6.2
+// swift-tools-version:6.4
 //===----------------------------------------------------------------------===//
 //
 // This source file is part of the SwiftNIO open source project
@@ -12,6 +12,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 //===----------------------------------------------------------------------===//
+
+// Changed by rule.codes.
 
 import PackageDescription
 
@@ -32,7 +34,7 @@ import PackageDescription
 func generateDependencies() -> [Package.Dependency] {
     if Context.environment["SWIFTCI_USE_LOCAL_DEPS"] == nil {
         return [
-            .package(url: "https://github.com/apple/swift-nio.git", from: "2.98.0"),
+            .package(url: "https://github.com/rule-forks/swift-nio", branch: "main"),
             .package(url: "https://github.com/apple/swift-certificates.git", from: "1.19.4"),
         ]
     } else {
@@ -77,6 +79,8 @@ let lifetimesSettings: [SwiftSetting] = [
 // swift-format-ignore: NoBlockComments
 let package = Package(
     name: "swift-nio-ssl",
+    // The fork of swift-nio beneath this package declares these.
+    platforms: [.macOS(.v27), .iOS(.v27), .tvOS(.v27), .watchOS(.v27), .visionOS(.v27)],
     products: [
         .library(name: "NIOSSL", targets: ["NIOSSL"]),
         .executable(name: "NIOTLSServer", targets: ["NIOTLSServer"]),
